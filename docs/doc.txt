@@ -1,0 +1,219 @@
+
+Trabajo Enfoque - SmartManuTech
+Big Data Aplicado
+
+
+1. Descripción General
+La aplicación SmartManuTech Big Data es un prototipo de monitorización industrial orientado al procesamiento de datos IoT en tiempo real. Su objetivo es simular el comportamiento de una planta de manufactura avanzada en la que varias máquinas generan eventos continuamente, permitiendo detectar anomalías, almacenar históricos, exponer información procesada mediante una API REST y aplicar técnicas de análisis predictivo.
+El sistema ha sido diseñado como una arquitectura Big Data sencilla pero funcional, basada en tecnologías ampliamente utilizadas en la industria como Apache Kafka, FastAPI, MinIO, Power BI y Spark Mllib.
+2. Objetivo de la aplicación
+La aplicación permite:
+    • simular sensores IoT en varias máquinas industriales;
+    • procesar eventos en tiempo real;
+    • detectar anomalías a partir de reglas definidas;
+    • almacenar eventos procesados e históricos;
+    • consultar los datos mediante una API;
+    • visualizar resultados en Power BI;
+    • entrenar un modelo predictivo con Spark MLlib.
+El propósito final es demostrar cómo una arquitectura Big Data puede mejorar la supervisión de la producción y el mantenimiento predictivo.
+
+3. Arquitectura del sistema.
+La arquitectura de la aplicación se compone de los siguientes módulos:
+
+
+3.1 Productor IoT
+Un script Python genera datos simulados de distintas máquinas industriales. Cada evento incluye variables como temperatura, vibración, velocidad de producción, consumo energético y código de error.
+3.2 Apache Kafka
+Kafka actúa como sistema de ingesta de eventos en tiempo real. Los datos simulados se envían al topic iot-machines.
+3.3 Consumidor de eventos
+Otro script Python consume los mensajes publicados en Kafka, aplica reglas de negocio para detectar anomalías y genera eventos enriquecidos.
+3.4 Almacenamiento
+Los eventos procesados se almacenan en:
+    • un archivo local en formato JSONL;
+    • un almacenamiento histórico compatible con S3, usando MinIO.
+3.5 API REST
+La aplicación expone los datos procesados mediante una API construida con FastAPI.
+
+3.6 Visualización.
+Los datos procesados se exportan a CSV para ser consumidos por Power BI, donde se construyen cuadros de mando operativos y predictivos.
+
+3.7 Parte predictiva.
+Se entrena un modelo de clasificación binaria con Spark MLlib para estimar la probabilidad de anomalía a partir de las variables de sensores.
+
+4. Estructura del proyecto.
+
+
+
+5. Tecnologías utilizadas.
+    • Python: lógica de negocio, productor, consumidor y API
+    • Apache Kafka: procesamiento de flujos en tiempo real
+    • Kafka UI: visualización de topics y mensajes
+    • FastAPI: API REST
+    • MinIO: almacenamiento histórico compatible con S3
+    • Power BI: dashboard e informes visuales
+    • PySpark / Spark MLlib: modelo predictivo
+    • Docker Compose: despliegue local de servicios
+
+6. Flujo de funcionamiento.
+      El flujo de la aplicación es el siguiente:
+
+    1. El productor genera eventos simulados de máquinas
+    2. Cada evento se publica en Kafka.
+    3. El consumidor lee los eventos del topic iot-machines.
+    4. El consumidor aplica reglas de detección de anomalías.
+    5. Los eventos enriquecidos se guardan en processed_events.jsonl.
+    6. Los eventos históricos también se suben a MinIO.
+    7. La API permite consultar los eventos y anomalías.
+    8. Los datos se exportan a CSV para Power BI.
+    9. Spark MLlib utiliza los eventos históricos para entrenar un modelo predictivo.
+    10. El resultado de las predicciones se exporta a powerbi_predictions.csv.
+
+
+
+
+
+
+7. Datos procesados.
+      Cada evento contiene, entre otros, los siguientes campos::
+
+    • machine_id: identificador de la máquina
+    • timestamp: fecha y hora del evento
+    • temperature: temperatura de la máquina
+    • vibration: nivel de vibración
+    • production_speed: velocidad de producción
+    • energy_consumption: consumo energético
+    • error_code: código de error si existe
+    • processed_at: instante en el que el consumidor procesa el evento
+    • anomaly: indica si el evento es anómalo
+    • anomaly_reasons: lista de razones por las que el evento se ha marcado como anómalo
+
+8. Lógica de detección de anomalías.
+      La aplicación utiliza una lógica basada en reglas para detectar anomalías. Un evento se marca como anómalo si se cumple una o varias de las siguientes condiciones:
+    • temperatura mayor que 85
+    • vibración mayor que 6
+    • velocidad de producción menor que 50
+    • consumo energético mayor que 110
+    • existencia de error_code
+Estas reglas permiten representar de forma sencilla escenarios típicos de sobrecalentamiento, desgaste mecánico, baja productividad o eventos de fallo.
+
+
+
+
+
+9. Servicios disponibles.
+
+9.1 Kafka UI.
+Permite inspeccionar el topic y visualizar los mensajes publicados.
+La url es: http://localhost:8080
+9.2 MinIO Console.
+Permite visualizar el almacenamiento histórico y los objetos subidos.
+La url es: http://localhost:9001
+Las creedenciales son :
+	usuario: admin
+	contraseña: password123
+Documentación Swagger: http://localhost:8000/docs
+
+10. Endpoints de la API.
+	GET / : Devuelve el estado general de la API
+	GET /events : Devuelve una lista de eventos procesados
+	GET /events/latest : Devuelve los últimos eventos disponibles
+	GET /anomalies : Devuelve unicamente los eventos anómalos.
+	GET /machines/{machine_id} : Devuelve los eventos asociados a una maquina concreta
+	GET /stats/summary : Devuelve un resumen estadístico del sistema, incluyendo:
+
+    • total de eventos
+    • total de anomalías
+    • tasa de anomalía
+    • máquinas registradas
+    • causas de anomalía más recuentes
+
+11. Puesta en marcha.
+
+11.1 Requisitos previos.
+    • Python 3
+    • Docker Desktop
+    • Entorno Virtual Python
+    • Power BI Desktop
+    • Java 21 para Spark
+
+11.2 Levantar infraestructura.
+      Ejecutar:
+    • docker compose up -d
+             11.3 Ejecutar el productor.
+      Ejecutar:
+    • python .\producer\producer.py
+
+11.4 Ejecutar el consumidor.
+      Ejecutar:
+    • python .\consumer\consumer.py
+             11.5 Ejecutar la API.
+      Ejecutar:
+    • uvicorn api.main:app –reload
+
+11.6 Exportar datos para Power BI.
+      Ejecutar:
+    • python .\consumer\export_for_powerbi.py
+             11.7 Entrenar el modelo predictivo.
+      Ejecutar:
+    • python .\m1\train_anomaly_model.py
+
+
+
+
+
+
+12. Integración con Power BI
+
+La aplicación genera dos archivos principales para Power BI:
+powerbi_events.csv
+
+Contiene los eventos procesados y se utiliza para la parte operativa del dashboard.
+powerbi_predictions.csv
+
+Contiene la salida del modelo predictivo y se utiliza para visualizar:
+    • anomalías predichas;
+    • probabilidad de anomalía;
+    • comparación entre valor real y valor predicho.
+
+Visualizaciones recomendadas
+    • tarjeta de total de eventos
+    • tarjeta de total de anomalías
+    • línea de temperatura por tiempo
+    • línea de vibración por tiempo
+    • barras de anomalías por máquina
+    • tabla de últimos eventos
+    • tarjeta de anomalías predichas
+    • línea de probabilidad predicha por tiempo
+    • barras de anomalías predichas por máquina
+    • tabla comparativa entre anomalía real y anomalía predicha
+
+
+
+
+
+13. Parte predictiva
+La parte predictiva se implementa con Spark MLlib utilizando un modelo de regresión logística.
+Variables de entrada
+    • temperature
+    • vibration
+    • production_speed
+    • energy_consumption
+Variable objetivo
+    • label
+        ◦ 0: evento normal
+        ◦ 1: anomalía
+Resultado
+El modelo calcula una probabilidad de anomalía para cada evento y genera:
+    • predicted_anomaly
+    • predicted_probability
+En las pruebas realizadas sobre los datos simulados, el entrenamiento devolvió una métrica AUC = 1.0000, lo que indica una separación excelente entre eventos normales y anómalos en el conjunto de prueba.
+
+
+
+
+
+
+16. Conclusión
+La aplicación SmartManuTech Big Data demuestra de forma práctica cómo una arquitectura basada en Kafka, Python, FastAPI, MinIO, Power BI y Spark MLlib puede emplearse para resolver un problema típico de industria 4.0: la monitorización de máquinas y la detección temprana de fallos.
+La solución desarrollada permite procesar datos IoT en tiempo real, conservar históricos, consultar la información mediante una API, visualizar resultados en cuadros de mando y aplicar analítica predictiva. Aunque se trata de un prototipo académico, reproduce de forma realista los bloques fundamentales de una solución Big Data aplicada al mantenimiento predictivo industrial.
+
